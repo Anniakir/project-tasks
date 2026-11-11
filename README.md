@@ -15,3 +15,9 @@ npm install
 npm run dev
 
 Открыть адрес Vite, обычно http://localhost:5173
+
+## Запуск backend (ASP.NET Core)
+
+cd backend
+dotnet restore
+dotnet run
