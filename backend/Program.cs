@@ -4,22 +4,21 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
 
-// --- РЕГИСТРАЦИЯ СЕРВИСА В DI (исправление замечания преподавателя) ---
-// AddSingleton означает, что на всё время работы приложения создается один экземпляр сервиса.
-// Это подходит для учебного хранения данных в памяти. Позже (с базой данных) заменим на AddScoped.
+// --- НАСТРОЙКА SWAGGER UI (исправление замечания 7.2) ---
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+// -------------------------------------------------------
+
+// --- РЕГИСТРАЦИЯ СЕРВИСА В DI (исправление замечания 7.1) ---
 builder.Services.AddSingleton<ITaskService, TaskService>();
-// ----------------------------------------------------------------------
+// -----------------------------------------------------------
 
 var app = builder.Build();
 
 // --- Служебные эндпоинты для проверки ---
 app.MapGet("/health", () => Results.Ok("Healthy"));
 
-// Обновили /info: теперь он принимает ITaskService прямо из DI-контейнера
-// и выводит имя класса, чтобы доказать, что внедрение зависимостей работает.
 app.MapGet("/info", (ITaskService taskService) => Results.Ok(new
 {
     Application = "Task Tracker API",
@@ -32,7 +31,10 @@ app.MapGet("/info", (ITaskService taskService) => Results.Ok(new
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    // --- ВКЛЮЧАЕМ SWAGGER UI (исправление замечания 7.2) ---
+    app.UseSwagger();
+    app.UseSwaggerUI();
+    // -------------------------------------------------------
 }
 
 app.UseHttpsRedirection();
