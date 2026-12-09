@@ -1,3 +1,5 @@
+using System;
+
 namespace backend.Models;
 
 public class Task
@@ -8,5 +10,8 @@ public class Task
     public int ProjectId { get; set; }
     public string Description { get; set; } = string.Empty;
     public string Status { get; set; } = "New";
-    public int? AssigneeUserId { get; set; } // null, если не назначен
+    public int? AssigneeUserId { get; set; }
+    public int CreatedByUserId { get; set; } = 1; // Пока хардкод
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public int? ActualHours { get; set; }
 }

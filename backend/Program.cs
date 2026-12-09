@@ -1,18 +1,25 @@
-using backend.Services; // Подключаем пространство имен с нашим сервисом
+using backend.Data;
+using Microsoft.EntityFrameworkCore;
+using backend.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Добавляем User Secrets явно (на случай, если dotnet ef их не видит)
+builder.Configuration.AddUserSecrets<Program>();
+
 // Add services to the container.
 builder.Services.AddControllers();
-
-// --- НАСТРОЙКА SWAGGER UI (исправление замечания 7.2) ---
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-// -------------------------------------------------------
 
-// --- РЕГИСТРАЦИЯ СЕРВИСА В DI (исправление замечания 7.1) ---
-builder.Services.AddSingleton<ITaskService, TaskService>();
-// -----------------------------------------------------------
+// --- РЕГИСТРАЦИЯ БАЗЫ ДАННЫХ ---
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+// -------------------------------
+
+// --- РЕГИСТРАЦИЯ СЕРВИСА ---
+builder.Services.AddScoped<ITaskService, TaskService>();
+// ---------------------------
 
 var app = builder.Build();
 
@@ -23,24 +30,19 @@ app.MapGet("/info", (ITaskService taskService) => Results.Ok(new
 {
     Application = "Task Tracker API",
     Environment = app.Environment.EnvironmentName,
-    Version = "ЛР7",
-    InjectedService = taskService.GetType().Name // Выведет "TaskService"
+    Version = "ЛР10",
+    InjectedService = taskService.GetType().Name 
 }));
 // ------------------------------------------
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    // --- ВКЛЮЧАЕМ SWAGGER UI (исправление замечания 7.2) ---
     app.UseSwagger();
     app.UseSwaggerUI();
-    // -------------------------------------------------------
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
