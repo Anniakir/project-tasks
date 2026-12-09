@@ -1,7 +1,10 @@
 namespace backend.Models;
+
 public class User
 {
     public int Id { get; set; }
     public string FullName { get; set; } = string.Empty;
-    public string Role { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty; // Логин
+    public string PasswordHash { get; set; } = string.Empty; // Хэш пароля
+    public string Role { get; set; } = string.Empty; // Manager, Employee, Director
 }

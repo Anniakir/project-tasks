@@ -2,7 +2,7 @@ using System;
 
 namespace backend.Models;
 
-public class Task
+public class TaskItem
 {
     public int Id { get; set; }
     public string Number { get; set; } = string.Empty;
@@ -11,7 +11,7 @@ public class Task
     public string Description { get; set; } = string.Empty;
     public string Status { get; set; } = "New";
     public int? AssigneeUserId { get; set; }
-    public int CreatedByUserId { get; set; } = 1; // Пока хардкод
+    public int CreatedByUserId { get; set; } = 1;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public int? ActualHours { get; set; }
 }

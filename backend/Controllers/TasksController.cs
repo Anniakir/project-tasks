@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using backend.Dtos;
 using backend.Services;
-using Task = backend.Models.Task; // Говорим, что Task - это наша модель
+using backend.Models;
+using System.Security.Claims;
 
 namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize] 
 public class TasksController : ControllerBase
 {
     private readonly ITaskService _taskService;
@@ -18,22 +21,25 @@ public class TasksController : ControllerBase
         _logger = logger;
     }
 
+    private int GetCurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
     [HttpGet]
-    public ActionResult<IEnumerable<Task>> GetAll()
+    public async Task<ActionResult<IEnumerable<TaskItem>>> GetAll()
     {
-        return Ok(_taskService.GetAll());
+        return Ok(await _taskService.GetAllAsync());
     }
 
     [HttpGet("{id}")]
-    public ActionResult<Task> GetById(int id)
+    public async Task<ActionResult<TaskItem>> GetById(int id)
     {
-        var task = _taskService.GetById(id);
+        var task = await _taskService.GetByIdAsync(id);
         if (task == null) return NotFound();
         return Ok(task);
     }
 
     [HttpPost]
-    public IActionResult Create([FromBody] CreateTaskRequest request)
+    [Authorize(Roles = "Manager")] 
+    public async Task<IActionResult> Create([FromBody] CreateTaskRequest request)
     {
         if (request.Title.Trim().Length < 5 || request.Title.Trim().Length > 80)
             return BadRequest(new { error = "Тема: от 5 до 80 символов" });
@@ -42,47 +48,32 @@ public class TasksController : ControllerBase
         if (request.Description.Trim().Length < 10 || request.Description.Trim().Length > 500)
             return BadRequest(new { error = "Описание: от 10 до 500 символов" });
 
-        if (request.Title == "ERROR")
-        {
-            _logger.LogError("CreateTask failed; projectId={ProjectId}; error=InvalidOperationException", request.ProjectId);
-            return StatusCode(500, new { error = "Сервер не смог обработать запрос" });
-        }
-
-        var created = _taskService.Create(request);
+        var created = await _taskService.CreateAsync(request);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
     [HttpPatch("{id}/assignee")]
-    public IActionResult Assign(int id, [FromBody] AssignRequest request)
+    [Authorize(Roles = "Manager")] 
+    public async Task<IActionResult> Assign(int id, [FromBody] AssignRequest request)
     {
-        try
-        {
-            return Ok(_taskService.Assign(id, request));
-        }
-        catch (KeyNotFoundException)
-        {
-            return NotFound();
-        }
+        try { return Ok(await _taskService.AssignAsync(id, request)); }
+        catch (KeyNotFoundException) { return NotFound(); }
     }
 
     [HttpPatch("{id}/status")]
-    public IActionResult ChangeStatus(int id, [FromBody] StatusRequest request)
+    public async Task<IActionResult> ChangeStatus(int id, [FromBody] StatusRequest request)
     {
-        try
+        var task = await _taskService.GetByIdAsync(id);
+        if (task == null) return NotFound();
+
+        if (User.IsInRole("Employee") && task.AssigneeUserId != GetCurrentUserId())
         {
-            return Ok(_taskService.ChangeStatus(id, request));
+            return Forbid(); 
         }
-        catch (KeyNotFoundException)
-        {
-            return NotFound();
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { error = ex.Message });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+
+        try { return Ok(await _taskService.ChangeStatusAsync(id, request)); }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
+        catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
     }
 }

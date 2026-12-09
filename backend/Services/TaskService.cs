@@ -1,59 +1,62 @@
+using backend.Data;
 using backend.Dtos;
-using Task = backend.Models.Task; // Говорим, что Task - это наша модель
+using Microsoft.EntityFrameworkCore;
+using backend.Models;
 
 namespace backend.Services;
 
 public class TaskService : ITaskService
 {
-    private readonly List<Task> _tasks = new();
-    private int _nextId = 1;
+    private readonly AppDbContext _context;
 
-    public TaskService()
+    public TaskService(AppDbContext context)
     {
-        _tasks.Add(new Task
-        {
-            Id = _nextId++,
-            Number = "TASK-2026-0001",
-            Title = "Подготовить смету",
-            ProjectId = 1,
-            Description = "Начальное описание",
-            Status = "New"
-        });
+        _context = context;
     }
 
-    public IEnumerable<Task> GetAll() => _tasks;
-
-    public Task? GetById(int id) => _tasks.FirstOrDefault(t => t.Id == id);
-
-    public Task Create(CreateTaskRequest request)
+    public async Task<IEnumerable<TaskItem>> GetAllAsync()
     {
-        var task = new Task
+        return await _context.Tasks.ToListAsync();
+    }
+
+    public async Task<TaskItem?> GetByIdAsync(int id)
+    {
+        return await _context.Tasks.FindAsync(id);
+    }
+
+    public async Task<TaskItem> CreateAsync(CreateTaskRequest request)
+    {
+        var task = new TaskItem
         {
-            Id = _nextId,
-            Number = $"TASK-2026-{_nextId:D4}",
             Title = request.Title,
             ProjectId = request.ProjectId,
             Description = request.Description,
             Status = "New",
-            AssigneeUserId = null
+            CreatedByUserId = 1
         };
-        _nextId++;
-        _tasks.Add(task);
+        
+        _context.Tasks.Add(task);
+        await _context.SaveChangesAsync();
+
+        task.Number = $"TASK-2026-{task.Id:D4}";
+        await _context.SaveChangesAsync();
+
         return task;
     }
 
-    public Task Assign(int id, AssignRequest request)
+    public async Task<TaskItem> AssignAsync(int id, AssignRequest request)
     {
-        var task = GetById(id);
+        var task = await _context.Tasks.FindAsync(id);
         if (task == null) throw new KeyNotFoundException("Задача не найдена");
 
         task.AssigneeUserId = request.AssigneeUserId;
+        await _context.SaveChangesAsync();
         return task;
     }
 
-    public Task ChangeStatus(int id, StatusRequest request)
+    public async Task<TaskItem> ChangeStatusAsync(int id, StatusRequest request)
     {
-        var task = GetById(id);
+        var task = await _context.Tasks.FindAsync(id);
         if (task == null) throw new KeyNotFoundException("Задача не найдена");
 
         var allowedStatuses = new[] { "New", "InProgress", "Closed", "Cancelled" };
@@ -64,6 +67,7 @@ public class TaskService : ITaskService
             throw new InvalidOperationException("Нельзя перевести в работу задачу без исполнителя");
 
         task.Status = request.Status;
+        await _context.SaveChangesAsync();
         return task;
     }
 }

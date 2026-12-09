@@ -39,7 +39,7 @@ namespace backend.Migrations
                     b.ToTable("projects", (string)null);
                 });
 
-            modelBuilder.Entity("backend.Models.Task", b =>
+            modelBuilder.Entity("backend.Models.TaskItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -102,13 +102,42 @@ namespace backend.Migrations
                         .HasColumnType("text")
                         .HasColumnName("full_name");
 
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
                     b.Property<string>("Role")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("username");
 
                     b.HasKey("Id");
 
                     b.ToTable("users", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            FullName = "Иванов Иван",
+                            PasswordHash = "$2a$11$r9Wq5Yq1r.t5U9i.2QZ/1e0mK5pD5x5P9yX6T4Q3w2E1r0T9y8U7i",
+                            Role = "Manager",
+                            Username = "manager"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            FullName = "Петров Петр",
+                            PasswordHash = "$2a$11$r9Wq5Yq1r.t5U9i.2QZ/1e0mK5pD5x5P9yX6T4Q3w2E1r0T9y8U7i",
+                            Role = "Employee",
+                            Username = "employee"
+                        });
                 });
 #pragma warning restore 612, 618
         }

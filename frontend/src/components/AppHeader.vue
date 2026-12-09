@@ -1,4 +1,12 @@
 <script setup>
+import { currentUser, logout } from '../services/auth.js'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+const handleLogout = () => {
+  logout()
+  router.push('/login')
+}
 </script>
 
 <template>
@@ -7,27 +15,12 @@
     <nav>
       <router-link to="/">Список</router-link> |
       <router-link to="/new">Создать</router-link> |
-      <router-link to="/login">Вход</router-link>
+      
+      <span v-if="currentUser">
+        <b>{{ currentUser.fullName }} ({{ currentUser.role }})</b>
+        <button @click="handleLogout" style="margin-left: 10px;">Выйти</button>
+      </span>
+      <router-link v-else to="/login">Вход</router-link>
     </nav>
   </header>
 </template>
-
-<style scoped>
-header {
-  padding: 1rem;
-  border-bottom: 1px solid #ccc;
-}
-h1 {
-  margin: 0 0 0.5rem 0;
-  font-size: 1.4rem;
-}
-nav a {
-  margin-right: 1rem;
-  text-decoration: none;
-  color: #2c3e50;
-  font-weight: bold;
-}
-nav a.router-link-active {
-  color: #42b883;
-}
-</style>

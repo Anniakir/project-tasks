@@ -4,26 +4,25 @@ import { useRouter } from 'vue-router'
 import { createTask } from '../api/tasks.js'
 
 const router = useRouter()
-const isSubmitting = ref(false) // Защита от двойного клика
-const globalError = ref('') // Для ошибок 500 и сети
+const isSubmitting = ref(false)
+const globalError = ref('')
 
 const form = ref({
   title: '',
   projectId: 0,
   description: '',
-  force500: false // Тестовый флаг для имитации 500 ошибки
+  force500: false
 })
 
 const errors = ref({ title: '', projectId: '', description: '' })
 
 const onCreate = async () => {
-  if (isSubmitting.value) return // Если уже отправляем, игнорируем клик
+  if (isSubmitting.value) return
 
   errors.value = { title: '', projectId: '', description: '' }
   globalError.value = ''
   let isValid = true
 
-  // Валидация
   const trimmedTitle = form.value.title.trim()
   if (trimmedTitle.length < 5 || trimmedTitle.length > 80) {
     errors.value.title = 'Тема: от 5 до 80 символов'
@@ -41,29 +40,29 @@ const onCreate = async () => {
 
   if (!isValid) return
 
-  // Отправка на сервер (или mock)
   isSubmitting.value = true
   try {
     await createTask({
       title: trimmedTitle,
       projectId: form.value.projectId,
       description: trimmedDesc,
-      force500: form.value.force500 // Передаем флаг для теста
+      force500: form.value.force500
     })
-    
-    // Успех: переходим на список
     router.push('/')
   } catch (err) {
-    // Обработка ошибок
     if (err.status === 400) {
       globalError.value = 'Проверьте поля. Сервер отклонил данные (400)'
+    } else if (err.status === 401) {
+      globalError.value = 'Вы не вошли в систему (401)'
+    } else if (err.status === 403) {
+      globalError.value = 'Доступ запрещен. У вас нет прав на создание задач (403)'
     } else if (err.status === 500) {
       globalError.value = 'Сервер не смог обработать запрос (500)'
     } else {
       globalError.value = 'Нет связи с сервером. Проверьте подключение.'
     }
   } finally {
-    isSubmitting.value = false // Снимаем блокировку в любом случае
+    isSubmitting.value = false
   }
 }
 </script>
@@ -73,7 +72,7 @@ const onCreate = async () => {
     <h2>Новая задача</h2>
     
     <div v-if="globalError" style="color: red; margin-bottom: 1rem; font-weight: bold;">
-      {{ globalError }}
+      ⚠️ {{ globalError }}
     </div>
 
     <form @submit.prevent="onCreate">
@@ -95,7 +94,6 @@ const onCreate = async () => {
         <span v-if="errors.description" class="error">{{ errors.description }}</span>
       </div>
 
-      <!-- Чекбокс для тестирования 500 ошибки -->
       <div class="form-group" style="background: #ffeeba; padding: 0.5rem;">
         <label>
           <input type="checkbox" v-model="form.force500" :disabled="isSubmitting" />

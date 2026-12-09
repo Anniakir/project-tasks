@@ -1,7 +1,8 @@
+import { token } from '../services/auth.js'
 import { mockGetTasks, mockCreateTask } from './mockTasks.js'
 
-// Переключатель: true - используем Mock, false - реальный сервер (fetch)
-const USE_MOCK = true 
+// ОБЯЗАТЕЛЬНО ВЫКЛЮЧАЕМ MOCK! Теперь мы работаем с реальным сервером.
+const USE_MOCK = false 
 const baseUrl = import.meta.env.VITE_API_BASE_URL
 
 export async function getTasks() {
@@ -11,8 +12,11 @@ export async function getTasks() {
     return res.data
   }
 
-  // Реальный запрос на сервер (сработает, когда появится C#)
-  const response = await fetch(`${baseUrl}/api/tasks`)
+  const response = await fetch(`${baseUrl}/api/tasks`, {
+    headers: {
+      'Authorization': `Bearer ${token.value}` // Прикрепляем токен
+    }
+  })
   if (!response.ok) throw new Error('Ошибка при загрузке')
   return await response.json()
 }
@@ -22,7 +26,7 @@ export async function createTask(body) {
     const res = await mockCreateTask(body)
     if (!res.ok) {
       const error = new Error(res.data.message)
-      error.status = res.status // Сохраняем код ошибки (400 или 500)
+      error.status = res.status
       throw error
     }
     return res.data
@@ -30,7 +34,10 @@ export async function createTask(body) {
 
   const response = await fetch(`${baseUrl}/api/tasks`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token.value}` // Прикрепляем токен
+    },
     body: JSON.stringify(body)
   })
   
