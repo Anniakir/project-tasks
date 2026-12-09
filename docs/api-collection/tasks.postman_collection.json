@@ -1,0 +1,51 @@
+{
+	"info": {
+		"name": "Task Tracker API (ЛР8)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Create Task - 201 Created",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"title\": \"Тестовая задача из Postman\",\n  \"projectId\": 1,\n  \"description\": \"Это описание достаточно длинное для успешной валидации.\"\n}"
+				},
+				"url": "http://localhost:5000/api/tasks"
+			}
+		},
+		{
+			"name": "2. Create Task - 400 Bad Request",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"title\": \"abc\",\n  \"projectId\": 1,\n  \"description\": \"Слишком короткий заголовок\"\n}"
+				},
+				"url": "http://localhost:5000/api/tasks"
+			}
+		},
+		{
+			"name": "3. Get Task by ID - 404 Not Found",
+			"request": {
+				"method": "GET",
+				"url": "http://localhost:5000/api/tasks/99999"
+			}
+		},
+		{
+			"name": "4. Change Status without Assignee - 409 Conflict",
+			"request": {
+				"method": "PATCH",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"status\": \"InProgress\"\n}"
+				},
+				"url": "http://localhost:5000/api/tasks/1/status"
+			}
+		}
+	]
+}
