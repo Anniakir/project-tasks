@@ -39,6 +39,104 @@ namespace backend.Migrations
                     b.ToTable("projects", (string)null);
                 });
 
+            modelBuilder.Entity("backend.Models.Role", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "Manager",
+                            Name = "Руководитель"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "Employee",
+                            Name = "Сотрудник"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "Director",
+                            Name = "Директор"
+                        });
+                });
+
+            modelBuilder.Entity("backend.Models.Status", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("statuses", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "New",
+                            Name = "Новая"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "InProgress",
+                            Name = "В работе"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "Closed",
+                            Name = "Выполнена"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Code = "Cancelled",
+                            Name = "Отменена"
+                        });
+                });
+
             modelBuilder.Entity("backend.Models.TaskItem", b =>
                 {
                     b.Property<int>("Id")
@@ -76,15 +174,25 @@ namespace backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("project_id");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("StatusId")
+                        .HasColumnType("integer")
+                        .HasColumnName("status_id");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssigneeUserId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("tasks_project_id_idx");
+
+                    b.HasIndex("StatusId")
+                        .HasDatabaseName("tasks_status_idx");
 
                     b.ToTable("tasks", (string)null);
                 });
@@ -107,10 +215,9 @@ namespace backend.Migrations
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("role");
+                    b.Property<int>("RoleId")
+                        .HasColumnType("integer")
+                        .HasColumnName("role_id");
 
                     b.Property<string>("Username")
                         .IsRequired()
@@ -119,6 +226,11 @@ namespace backend.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("Username")
+                        .IsUnique();
+
                     b.ToTable("users", (string)null);
 
                     b.HasData(
@@ -126,18 +238,67 @@ namespace backend.Migrations
                         {
                             Id = 1,
                             FullName = "Иванов Иван",
-                            PasswordHash = "$2a$11$r9Wq5Yq1r.t5U9i.2QZ/1e0mK5pD5x5P9yX6T4Q3w2E1r0T9y8U7i",
-                            Role = "Manager",
+                            PasswordHash = "$2a$11$VZ513oXHGfJV/pmqwST49.eZr3Y7PRa.Qm5J9ws8K5hj926Wl9Y42",
+                            RoleId = 1,
                             Username = "manager"
                         },
                         new
                         {
                             Id = 2,
                             FullName = "Петров Петр",
-                            PasswordHash = "$2a$11$r9Wq5Yq1r.t5U9i.2QZ/1e0mK5pD5x5P9yX6T4Q3w2E1r0T9y8U7i",
-                            Role = "Employee",
+                            PasswordHash = "$2a$11$1qlwvzABhILu4t0IJkxQR.D8NI3g9PDB7WG39l4tmFii/i9uCbEZS",
+                            RoleId = 2,
                             Username = "employee"
                         });
+                });
+
+            modelBuilder.Entity("backend.Models.TaskItem", b =>
+                {
+                    b.HasOne("backend.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssigneeUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("backend.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Status", "StatusRef")
+                        .WithMany("Tasks")
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("StatusRef");
+                });
+
+            modelBuilder.Entity("backend.Models.User", b =>
+                {
+                    b.HasOne("backend.Models.Role", "RoleRef")
+                        .WithMany("Users")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RoleRef");
+                });
+
+            modelBuilder.Entity("backend.Models.Role", b =>
+                {
+                    b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("backend.Models.Status", b =>
+                {
+                    b.Navigation("Tasks");
                 });
 #pragma warning restore 612, 618
         }

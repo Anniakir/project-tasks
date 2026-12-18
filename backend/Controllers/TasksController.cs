@@ -9,7 +9,7 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize] 
+[Authorize]
 public class TasksController : ControllerBase
 {
     private readonly ITaskService _taskService;
@@ -22,11 +22,13 @@ public class TasksController : ControllerBase
     }
 
     private int GetCurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private string GetCurrentRole()  => User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TaskItem>>> GetAll()
     {
-        return Ok(await _taskService.GetAllAsync());
+        var items = await _taskService.GetAllAsync(GetCurrentUserId(), GetCurrentRole());
+        return Ok(items);
     }
 
     [HttpGet("{id}")]
@@ -38,7 +40,7 @@ public class TasksController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Manager")] 
+    [Authorize(Roles = "Manager")]
     public async Task<IActionResult> Create([FromBody] CreateTaskRequest request)
     {
         if (request.Title.Trim().Length < 5 || request.Title.Trim().Length > 80)
@@ -48,31 +50,31 @@ public class TasksController : ControllerBase
         if (request.Description.Trim().Length < 10 || request.Description.Trim().Length > 500)
             return BadRequest(new { error = "Описание: от 10 до 500 символов" });
 
-        var created = await _taskService.CreateAsync(request);
+        var created = await _taskService.CreateAsync(request, GetCurrentUserId());
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
     [HttpPatch("{id}/assignee")]
-    [Authorize(Roles = "Manager")] 
+    [Authorize(Roles = "Manager")]
     public async Task<IActionResult> Assign(int id, [FromBody] AssignRequest request)
     {
         try { return Ok(await _taskService.AssignAsync(id, request)); }
-        catch (KeyNotFoundException) { return NotFound(); }
+        catch (KeyNotFoundException ex) { return NotFound(new { error = ex.Message }); }
+        catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
     }
 
     [HttpPatch("{id}/status")]
+    [Authorize(Roles = "Manager,Employee")]
     public async Task<IActionResult> ChangeStatus(int id, [FromBody] StatusRequest request)
     {
         var task = await _taskService.GetByIdAsync(id);
         if (task == null) return NotFound();
 
         if (User.IsInRole("Employee") && task.AssigneeUserId != GetCurrentUserId())
-        {
-            return Forbid(); 
-        }
+            return Forbid();
 
         try { return Ok(await _taskService.ChangeStatusAsync(id, request)); }
-        catch (KeyNotFoundException) { return NotFound(); }
+        catch (KeyNotFoundException ex) { return NotFound(new { error = ex.Message }); }
         catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
         catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
     }

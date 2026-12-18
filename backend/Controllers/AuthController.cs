@@ -23,7 +23,9 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
+        var user = await _context.Users
+    .Include(u => u.RoleRef)
+    .FirstOrDefaultAsync(u => u.Username == request.Username);
         
         // Проверяем, существует ли пользователь и совпадает ли хэш пароля
         if (user == null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
