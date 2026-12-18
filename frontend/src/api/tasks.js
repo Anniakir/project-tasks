@@ -1,8 +1,7 @@
 import { token } from '../services/auth.js'
 import { mockGetTasks, mockCreateTask } from './mockTasks.js'
 
-// ОБЯЗАТЕЛЬНО ВЫКЛЮЧАЕМ MOCK! Теперь мы работаем с реальным сервером.
-const USE_MOCK = false 
+const USE_MOCK = false
 const baseUrl = import.meta.env.VITE_API_BASE_URL
 
 export async function getTasks() {
@@ -11,13 +10,14 @@ export async function getTasks() {
     if (!res.ok) throw new Error(res.data.message)
     return res.data
   }
-
   const response = await fetch(`${baseUrl}/api/tasks`, {
-    headers: {
-      'Authorization': `Bearer ${token.value}` // Прикрепляем токен
-    }
+    headers: { 'Authorization': `Bearer ${token.value}` }
   })
-  if (!response.ok) throw new Error('Ошибка при загрузке')
+  if (!response.ok) {
+    const error = new Error('Ошибка при загрузке')
+    error.status = response.status
+    throw error
+  }
   return await response.json()
 }
 
@@ -31,19 +31,61 @@ export async function createTask(body) {
     }
     return res.data
   }
-
   const response = await fetch(`${baseUrl}/api/tasks`, {
     method: 'POST',
-    headers: { 
+    headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token.value}` // Прикрепляем токен
+      'Authorization': `Bearer ${token.value}`
     },
     body: JSON.stringify(body)
   })
-  
   if (!response.ok) {
     const error = new Error('Ошибка при создании')
     error.status = response.status
+    throw error
+  }
+  return await response.json()
+}
+
+export async function assignTask(id, assigneeUserId) {
+  const response = await fetch(`${baseUrl}/api/tasks/${id}/assignee`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token.value}`
+    },
+    body: JSON.stringify({ assigneeUserId })
+  })
+  if (!response.ok) {
+    const error = new Error('Ошибка назначения')
+    error.status = response.status
+    try {
+      const data = await response.json()
+      if (data.error) error.message = data.error
+    } catch (e) { /* ignore */ }
+    throw error
+  }
+  return await response.json()
+}
+
+export async function changeTaskStatus(id, status, actualHours) {
+  const body = { status }
+  if (actualHours !== undefined && actualHours !== null) body.actualHours = actualHours
+  const response = await fetch(`${baseUrl}/api/tasks/${id}/status`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token.value}`
+    },
+    body: JSON.stringify(body)
+  })
+  if (!response.ok) {
+    const error = new Error('Ошибка смены статуса')
+    error.status = response.status
+    try {
+      const data = await response.json()
+      if (data.error) error.message = data.error
+    } catch (e) { /* ignore */ }
     throw error
   }
   return await response.json()
