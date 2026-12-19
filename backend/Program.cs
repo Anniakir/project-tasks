@@ -11,7 +11,6 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// --- НАСТРОЙКА CORS (чтобы Vue с порта 5173 мог обращаться к API) ---
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowVue", policy =>
@@ -21,17 +20,16 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod();
     });
 });
-// -------------------------------------------------------------------
 
-// --- РЕГИСТРАЦИЯ БАЗЫ ДАННЫХ ---
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
-// --- РЕГИСТРАЦИЯ СЕРВИСА ---
 builder.Services.AddScoped<ITaskService, TaskService>();
 
-// --- НАСТРОЙКА АУТЕНТИФИКАЦИИ (JWT) ---
-var jwtKey = "super_secret_key_1234567890123456"; 
+// JWT-ключ — из конфигурации (user-secrets: Jwt:Key), не в коде
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+    throw new InvalidOperationException("Jwt:Key is not configured. Run: dotnet user-secrets set \"Jwt:Key\" \"super_secret_key_1234567890123456\"");
 var key = Encoding.ASCII.GetBytes(jwtKey);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -54,12 +52,21 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// ВАЖНО: UseCors должен быть ДО UseAuthentication
-app.UseCors("AllowVue"); 
-
+app.UseCors("AllowVue");
 app.UseHttpsRedirection();
-app.UseAuthentication(); 
-app.UseAuthorization();  
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Служебные адреса: liveness и сведения о приложении (не создание задачи)
+app.MapGet("/health", () => "Healthy").AllowAnonymous();
+var envName = app.Environment.EnvironmentName;
+app.MapGet("/info", () => new
+{
+    app = "project-tasks",
+    environment = envName,
+    version = "ЛР13"
+}).AllowAnonymous();
+
 app.MapControllers();
 
 app.Run();

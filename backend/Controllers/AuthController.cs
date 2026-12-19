@@ -14,28 +14,29 @@ namespace backend.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IConfiguration _config;
 
-    public AuthController(AppDbContext context)
+    public AuthController(AppDbContext context, IConfiguration config)
     {
         _context = context;
+        _config = config;
     }
 
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         var user = await _context.Users
-    .Include(u => u.RoleRef)
-    .FirstOrDefaultAsync(u => u.Username == request.Username);
-        
-        // Проверяем, существует ли пользователь и совпадает ли хэш пароля
+            .Include(u => u.RoleRef)
+            .FirstOrDefaultAsync(u => u.Username == request.Username);
+
         if (user == null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
         {
-            return Unauthorized(new { error = "Неверный логин или пароль" }); // 401
+            return Unauthorized(new { error = "Неверный логин или пароль" });
         }
 
-        // Генерируем JWT-токен
         var tokenHandler = new JwtSecurityTokenHandler();
-        var jwtKey = "super_secret_key_1234567890123456";
+        var jwtKey = _config["Jwt:Key"]
+            ?? throw new InvalidOperationException("Jwt:Key is not configured");
         var key = Encoding.ASCII.GetBytes(jwtKey);
 
         var tokenDescriptor = new SecurityTokenDescriptor
@@ -44,14 +45,14 @@ public class AuthController : ControllerBase
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role) // Сохраняем роль в токен!
+                new Claim(ClaimTypes.Role, user.Role)
             }),
-            Expires = DateTime.UtcNow.AddHours(2), // Токен живет 2 часа
+            Expires = DateTime.UtcNow.AddHours(2),
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
         };
 
         var token = tokenHandler.CreateToken(tokenDescriptor);
-        
+
         return Ok(new
         {
             Token = tokenHandler.WriteToken(token),
