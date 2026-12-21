@@ -90,3 +90,15 @@ export async function changeTaskStatus(id, status, actualHours) {
   }
   return await response.json()
 }
+
+export async function getUsers() {
+  const response = await fetch(`${baseUrl}/api/users`, {
+    headers: { 'Authorization': `Bearer ${token.value}` }
+  })
+  if (!response.ok) {
+    const error = new Error('Ошибка при загрузке пользователей')
+    error.status = response.status
+    throw error
+  }
+  return await response.json()
+}

@@ -69,51 +69,44 @@ const onCreate = async () => {
 
 <template>
   <section>
-    <h2>Новая задача</h2>
-    
-    <div v-if="globalError" style="color: red; margin-bottom: 1rem; font-weight: bold;">
-      ⚠️ {{ globalError }}
+    <div class="page-head">
+      <div>
+        <h2>Новая задача</h2>
+        <p class="page-sub">Заполните поля и нажмите «Создать»</p>
+      </div>
     </div>
 
-    <form @submit.prevent="onCreate">
-      <div class="form-group">
-        <label for="title">Тема, 5–80 символов</label>
-        <input id="title" v-model="form.title" autofocus :disabled="isSubmitting" />
-        <span v-if="errors.title" class="error">{{ errors.title }}</span>
-      </div>
+    <div class="card form-card">
+      <div v-if="globalError" class="alert alert-error">{{ globalError }}</div>
 
-      <div class="form-group">
-        <label for="projectId">Номер проекта</label>
-        <input id="projectId" type="number" v-model.number="form.projectId" :disabled="isSubmitting" />
-        <span v-if="errors.projectId" class="error">{{ errors.projectId }}</span>
-      </div>
+      <form @submit.prevent="onCreate">
+        <div class="form-group">
+          <label for="title">Тема, 5–80 символов</label>
+          <input id="title" v-model="form.title" autofocus :disabled="isSubmitting" />
+          <span v-if="errors.title" class="error">{{ errors.title }}</span>
+        </div>
 
-      <div class="form-group">
-        <label for="description">Описание, 10–500 символов</label>
-        <textarea id="description" v-model="form.description" :disabled="isSubmitting"></textarea>
-        <span v-if="errors.description" class="error">{{ errors.description }}</span>
-      </div>
+        <div class="form-group">
+          <label for="projectId">Номер проекта</label>
+          <input id="projectId" type="number" v-model.number="form.projectId" :disabled="isSubmitting" />
+          <span v-if="errors.projectId" class="error">{{ errors.projectId }}</span>
+        </div>
 
-      <div class="form-group" style="background: #ffeeba; padding: 0.5rem;">
-        <label>
-          <input type="checkbox" v-model="form.force500" :disabled="isSubmitting" />
-          Смоделировать ошибку сервера (500) при отправке
-        </label>
-      </div>
+        <div class="form-group">
+          <label for="description">Описание, 10–500 символов</label>
+          <textarea id="description" v-model="form.description" :disabled="isSubmitting"></textarea>
+          <span v-if="errors.description" class="error">{{ errors.description }}</span>
+        </div>
 
-      <button type="submit" :disabled="isSubmitting">
-        {{ isSubmitting ? 'Создаём...' : 'Создать' }}
-      </button>
-    </form>
+        <div class="checkbox-row">
+          <input type="checkbox" id="force500" v-model="form.force500" :disabled="isSubmitting" />
+          <label for="force500">Смоделировать ошибку сервера (500) при отправке</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" :disabled="isSubmitting">
+          {{ isSubmitting ? 'Создаём...' : 'Создать' }}
+        </button>
+      </form>
+    </div>
   </section>
 </template>
-
-<style scoped>
-.form-group { margin-bottom: 1rem; }
-label { display: block; margin-bottom: 0.2rem; font-weight: bold; }
-input, textarea { width: 100%; max-width: 400px; padding: 0.4rem; font-size: 1rem; }
-textarea { min-height: 80px; }
-.error { color: red; font-size: 0.9rem; display: block; margin-top: 0.2rem; }
-button { padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer; }
-button:disabled { background: #ccc; cursor: not-allowed; }
-</style>
